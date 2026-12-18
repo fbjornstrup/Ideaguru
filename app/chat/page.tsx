@@ -35,8 +35,7 @@ function Answer({
   for (const match of message.content.matchAll(/\[(\d+)\]/g)) {
     const source = sources.get(Number(match[1]));
     if (!source) continue;
-    parts.push(message.content.slice(last, match.index));
-    parts.push(
+    const chip = (
       <button
         key={`${match.index}-${source.entryId}`}
         type="button"
@@ -46,8 +45,22 @@ function Answer({
         className="mx-0.5 inline-grid h-[1.35em] min-w-[1.35em] translate-y-[-0.1em] place-items-center rounded-full bg-surface px-1 text-[0.72em] text-ink-soft hover:text-ink"
       >
         {source.shown}
-      </button>,
+      </button>
     );
+    // Keep the number on the same line as the word before it, so it never sits alone on a new line.
+    const before = message.content.slice(last, match.index);
+    const word = /(?:^|\s)(\S{1,24})\s*$/.exec(before)?.[1];
+    if (word) {
+      parts.push(before.slice(0, before.trimEnd().length - word.length));
+      parts.push(
+        <span key={`w-${match.index}`} className="whitespace-nowrap">
+          {word}
+          {chip}
+        </span>,
+      );
+    } else {
+      parts.push(before, chip);
+    }
     last = match.index + match[0].length;
   }
   parts.push(message.content.slice(last));
