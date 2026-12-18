@@ -25,7 +25,13 @@ export type EntryDetail = EntryListItem & {
   keyPoints: string[];
   actionItems: { text: string; owner?: string | null }[];
   reminders: Reminder[];
-  recording: { id: string; transcript: string | null; durationMs: number; segmentCount: number } | null;
+  recording: {
+    id: string;
+    transcript: string | null;
+    durationMs: number;
+    segmentCount: number;
+    parts: { idx: number; durationMs: number }[];
+  } | null;
 };
 
 export type Folder = { id: string; name: string; parentId: string | null; path: string; count: number };

@@ -215,9 +215,32 @@ describe("recording pipeline", () => {
     const entry = await getEntry(db, ALICE, entryIds[0]);
     expect(entry?.reminders[0].dueAt?.toISOString()).toBe(due.toISOString());
     expect(entry?.recording?.segmentCount).toBe(1);
+    expect(entry?.recording?.parts).toEqual([{ idx: 0, durationMs: 5000 }]);
     expect((await getRecording(db, ALICE, recordingId))?.status).toBe("ready");
     const unfinished = await listUnfinishedRecordings(db, ALICE);
     expect(unfinished.find((row) => row.id === recordingId)).toBeUndefined();
+  });
+});
+
+describe("finding notes", () => {
+  it("finds a note by words that only appear in its actions or key points", async () => {
+    const user = "user_search";
+    const { entryIds } = await seedRecording(user, [
+      note({
+        title: "Supplier meeting",
+        body: "We agreed on the discount.",
+        keyPoints: ["Twelve percent off for two years"],
+        actionItems: [{ text: "Send the draft contract", owner: "Maria" }],
+      }),
+      note({ title: "Something else", keyPoints: [] }),
+    ]);
+    const titles = async (query: string) => (await listEntries(db, user, { query })).map((entry) => entry.id);
+    expect(await titles("draft contract")).toEqual([entryIds[0]]);
+    expect(await titles("maria")).toEqual([entryIds[0]]);
+    expect(await titles("twelve percent")).toEqual([entryIds[0]]);
+    expect(await titles("nothing like this")).toEqual([]);
+    // A percent sign is searched for as itself, not as "anything".
+    expect(await titles("%")).toEqual([]);
   });
 });
 

@@ -200,7 +200,13 @@ async function buildEntries(
   // whole recording became a single note (so small details stay findable).
   const texts: { entryIndex: number; content: string }[] = [];
   cleaned.forEach((entry, entryIndex) => {
-    const parts = chunkText(`${entry.title}\n${entry.summary}\n\n${entry.body}`);
+    const todo = [
+      ...entry.actionItems.map((item) => `- ${item.text}${item.owner ? ` (${item.owner})` : ""}`),
+      ...entry.reminders.map((reminder) => `- ${reminder.text}`),
+    ];
+    const parts = chunkText(
+      `${entry.title}\n${entry.summary}\n\n${entry.body}${todo.length ? `\n\nTo do:\n${todo.join("\n")}` : ""}`,
+    );
     if (cleaned.length === 1 && transcript.length > entry.body.length * 1.3) {
       parts.push(...chunkText(transcript).map((chunk) => `${entry.title} (original words)\n${chunk}`));
     }

@@ -95,12 +95,32 @@ test.describe("the button", () => {
     expect(detail.entry.recording.transcript).toContain("alpha");
     expect(detail.entry.recording.transcript).toContain("bravo");
     expect(detail.entry.recording.transcript).toContain("charlie");
-    // Every part can be played back.
+    // Every part can be fetched, whole or in slices (iPhones ask for slices).
     for (let part = 0; part < detail.entry.recording.segmentCount; part++) {
-      const audio = await context.request.get(`/api/entries/${entry.id}/audio/${part}`);
+      const url = `/api/entries/${entry.id}/audio/${part}`;
+      const audio = await context.request.get(url);
       expect(audio.status()).toBe(200);
-      expect((await audio.body()).byteLength).toBeGreaterThan(200);
+      const size = (await audio.body()).byteLength;
+      expect(size).toBeGreaterThan(200);
+      const slice = await context.request.get(url, { headers: { range: "bytes=0-1" } });
+      expect(slice.status()).toBe(206);
+      expect(slice.headers()["content-range"]).toBe(`bytes 0-1/${size}`);
+      expect((await slice.body()).byteLength).toBe(2);
+      const beyond = await context.request.get(url, { headers: { range: `bytes=${size}-` } });
+      expect(beyond.status()).toBe(416);
     }
+
+    // The recording plays in the note, as one line running through all its parts.
+    await openNotes(page);
+    await page.getByTestId("entry-row").first().click();
+    const player = page.getByTestId("audio-player");
+    await expect(player).toContainText("0:00 / 0:05");
+    await player.getByRole("button", { name: "Play recording" }).click();
+    await expect(player.getByRole("button", { name: "Pause recording" })).toBeVisible();
+    // It moves past the first part (1.5 seconds) without the listener doing anything.
+    await expect(player).toContainText(/0:0[2-5] \/ 0:05/, { timeout: 15_000 });
+    await player.getByRole("button", { name: "Pause recording" }).click();
+    await expect(player.getByRole("button", { name: "Play recording" })).toBeVisible();
   });
 
   test("a recording made offline is kept and sent after reconnecting", async ({ page, context }) => {

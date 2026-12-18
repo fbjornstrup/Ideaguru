@@ -18,7 +18,9 @@ type StreamEvent =
 const SUGGESTIONS = ["What did I say I need to do this week?", "Summarise my latest ideas", "What have I learned from books lately?"];
 
 /** Turns "[1]" in an answer into a small button that opens that note. */
-function Answer({ message, onOpen }: { message: Message; onOpen: (entryId: string) => void }) {
+function Answer({ message: raw, onOpen }: { message: Message; onOpen: (entryId: string) => void }) {
+  // The answer is shown as plain text, so emphasis marks would appear literally.
+  const message = { ...raw, content: raw.content.replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:!?]|$)/g, "$1$2") };
   const byNumber = new Map((message.sources ?? []).map((source) => [source.n, source]));
   const parts: ReactNode[] = [];
   let last = 0;

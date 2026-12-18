@@ -1,39 +1,135 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { api } from "@/lib/client/api";
 import { TYPE_LABELS, formatDuration, formatDue, formatWhen } from "@/lib/client/format";
 import type { EntryDetail, FoldersResponse, Reminder } from "@/lib/client/types";
-import { CheckIcon, ChevronIcon, CloseIcon, FolderIcon } from "./icons";
+import { CheckIcon, ChevronIcon, CloseIcon, FolderIcon, PauseIcon, PlayIcon } from "./icons";
 
 const refreshAll = (key: unknown) => typeof key === "string" && key.startsWith("/api/");
 
-/** Plays the original audio. Long recordings are stored in parts and play one after another. */
-function AudioPlayer({ entryId, parts }: { entryId: string; parts: number }) {
+const clock = (ms: number) => {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+type AudioPart = { idx: number; durationMs: number };
+
+/**
+ * Plays the original audio. Long recordings are stored in several parts; they
+ * play one after another and are shown as one continuous line.
+ */
+function AudioPlayer({ entryId, parts, totalMs }: { entryId: string; parts: AudioPart[]; totalMs: number }) {
+  const element = useRef<HTMLAudioElement>(null);
+  // A position still to apply once the audio has loaded, and whether to start playing then.
+  const pending = useRef<{ offset: number; play: boolean } | null>(null);
   const [part, setPart] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  // Where each part starts on the whole line. Older parts without a stored length share the total evenly.
+  const { starts, total } = useMemo(() => {
+    const known = parts.every((item) => item.durationMs > 0);
+    const lengths = parts.map((item) => (known ? item.durationMs : Math.max(totalMs, 1000) / parts.length));
+    const starts: number[] = [];
+    let sum = 0;
+    for (const length of lengths) {
+      starts.push(sum);
+      sum += length;
+    }
+    return { starts, total: sum };
+  }, [parts, totalMs]);
+
+  // After moving to another part, carry on playing if we were.
+  useEffect(() => {
+    if (pending.current?.play) void element.current?.play().catch(() => setFailed(true));
+  }, [part]);
+
+  function moveTo(ms: number, play: boolean) {
+    const target = Math.min(Math.max(ms, 0), total);
+    let index = parts.length - 1;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (target < starts[i + 1]) {
+        index = i;
+        break;
+      }
+    }
+    const offset = (target - starts[index]) / 1000;
+    const audio = element.current;
+    setPosition(target);
+    if (!audio) return;
+    if (index === part && audio.readyState >= 1) {
+      audio.currentTime = offset;
+      if (play && audio.paused) void audio.play().catch(() => setFailed(true));
+    } else {
+      pending.current = { offset, play };
+      if (index !== part) setPart(index);
+      else if (play) void audio.play().catch(() => setFailed(true));
+    }
+  }
+
+  function toggle() {
+    const audio = element.current;
+    if (!audio) return;
+    if (!audio.paused) audio.pause();
+    else if (position >= total - 200) moveTo(0, true);
+    else void audio.play().catch(() => setFailed(true));
+  }
+
+  if (failed) return <p className="py-2 text-[14px] text-ink-soft">This recording cannot be played here.</p>;
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex items-center gap-3" data-testid="audio-player">
       <audio
-        key={part}
-        controls
+        ref={element}
         preload="none"
-        autoPlay={autoPlay}
-        src={`/api/entries/${entryId}/audio/${part}`}
-        className="h-10 w-full"
+        src={`/api/entries/${entryId}/audio/${parts[part].idx}`}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => setFailed(true)}
+        onLoadedMetadata={(event) => {
+          const waiting = pending.current;
+          pending.current = null;
+          if (waiting && waiting.offset > 0) event.currentTarget.currentTime = waiting.offset;
+        }}
+        onTimeUpdate={(event) => {
+          if (!pending.current) setPosition(Math.min(total, starts[part] + event.currentTarget.currentTime * 1000));
+        }}
         onEnded={() => {
-          if (part + 1 < parts) {
-            setAutoPlay(true);
+          if (part + 1 < parts.length) {
+            pending.current = { offset: 0, play: true };
             setPart(part + 1);
+          } else {
+            setPlaying(false);
+            setPosition(total);
           }
         }}
       />
-      {parts > 1 ? (
-        <p className="text-[12.5px] text-ink-faint">
-          Part {part + 1} of {parts}
-        </p>
-      ) : null}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={playing ? "Pause recording" : "Play recording"}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-ink transition-colors hover:text-ink-soft"
+      >
+        {playing ? <PauseIcon width={20} height={20} /> : <PlayIcon width={20} height={20} className="translate-x-px" />}
+      </button>
+      <input
+        type="range"
+        className="scrub"
+        min={0}
+        max={Math.round(total)}
+        step={100}
+        value={Math.round(position)}
+        onChange={(event) => moveTo(Number(event.target.value), playing)}
+        aria-label="Position in the recording"
+        aria-valuetext={`${clock(position)} of ${clock(total)}`}
+        style={{ "--played": `${total > 0 ? (position / total) * 100 : 0}%` } as CSSProperties}
+      />
+      <span className="shrink-0 text-[13px] tabular-nums text-ink-soft">
+        {clock(position)} / {clock(total)}
+      </span>
     </div>
   );
 }
@@ -279,10 +375,10 @@ export function EntrySheet({ entryId, onClose }: { entryId: string; onClose: () 
 
               {entry.recording ? (
                 <section className="flex flex-col gap-4 border-t border-line pt-5">
-                  {entry.recording.segmentCount > 0 ? (
+                  {entry.recording.parts.length > 0 ? (
                     <div>
                       <SectionTitle>Recording</SectionTitle>
-                      <AudioPlayer entryId={entry.id} parts={entry.recording.segmentCount} />
+                      <AudioPlayer entryId={entry.id} parts={entry.recording.parts} totalMs={entry.recording.durationMs} />
                     </div>
                   ) : null}
                   {entry.recording.transcript ? (

@@ -33,7 +33,14 @@ export async function listEntries(
   if (query) {
     const pattern = `%${query.replace(/[%_\\]/g, (match) => `\\${match}`)}%`;
     conditions.push(
-      or(ilike(entries.title, pattern), ilike(entries.summary, pattern), ilike(entries.body, pattern))!,
+      or(
+        ilike(entries.title, pattern),
+        ilike(entries.summary, pattern),
+        ilike(entries.body, pattern),
+        // Actions and key points are stored as lists; search their text too.
+        sql`${entries.actionItems}::text ilike ${pattern}`,
+        sql`${entries.keyPoints}::text ilike ${pattern}`,
+      )!,
     );
   }
   return db
@@ -55,8 +62,14 @@ export async function getEntry(db: Db, userId: string, id: string) {
     .from(reminders)
     .where(and(eq(reminders.entryId, id), eq(reminders.userId, userId)))
     .orderBy(asc(reminders.createdAt));
-  let recording: { id: string; transcript: string | null; durationMs: number; segmentCount: number } | null =
-    null;
+  let recording: {
+    id: string;
+    transcript: string | null;
+    durationMs: number;
+    segmentCount: number;
+    /** The audio pieces in playing order, with the length of each. */
+    parts: { idx: number; durationMs: number }[];
+  } | null = null;
   if (entry.recordingId) {
     const [row] = await db
       .select({
@@ -67,11 +80,12 @@ export async function getEntry(db: Db, userId: string, id: string) {
       .from(recordings)
       .where(and(eq(recordings.id, entry.recordingId), eq(recordings.userId, userId)));
     if (row) {
-      const [counted] = await db
-        .select({ count: sql<number>`count(*)::int` })
+      const parts = await db
+        .select({ idx: segments.idx, durationMs: segments.durationMs })
         .from(segments)
-        .where(and(eq(segments.recordingId, row.id), eq(segments.userId, userId)));
-      recording = { ...row, segmentCount: counted?.count ?? 0 };
+        .where(and(eq(segments.recordingId, row.id), eq(segments.userId, userId)))
+        .orderBy(asc(segments.idx));
+      recording = { ...row, segmentCount: parts.length, parts };
     }
   }
   return { ...entry, reminders: entryReminders, recording };

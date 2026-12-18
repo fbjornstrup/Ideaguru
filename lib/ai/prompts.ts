@@ -17,9 +17,9 @@ For each entry:
   note (anything else).
 - title: at most 8 words, specific and concrete. No quotes, no trailing full stop.
 - summary: one or two sentences saying what this is about.
-- body: what was said, cleaned up. Keep every fact, name, number and nuance. Remove filler words, false starts and repetition. Use short paragraphs, and lines starting with "- " for lists. For a meeting, group the content under plain headings such as "Decisions", "Discussion" and "Open questions" where they apply. For a book note, name the book or source first, then the takeaways. For recordings longer than a few minutes, write a thorough digest and not a word-for-word copy.
-- key_points: zero to six of the most important points, each one short sentence.
-- action_items: concrete things someone has to do. Set owner to the person's name when one was said, otherwise null.
+- body: what was said, cleaned up. Keep every fact, name, number and nuance. Remove filler words, false starts and repetition. Use short paragraphs, and lines starting with "- " for lists. For a meeting, group the content under plain headings such as "Decisions", "Discussion" and "Open questions" where they apply. Do not add a "Next steps" or "Actions" section: things to do go in action_items and reminders, which are shown right next to the body. For a book note, name the book or source first, then the takeaways. For recordings longer than a few minutes, write a thorough digest and not a word-for-word copy.
+- key_points: up to six of the most important points, each one short sentence. They are a quick skim of a long note. When the body is only a few lines, return an empty list: the summary already says it.
+- action_items: concrete things that were agreed or planned and that someone has to do. Set owner to the person's name when one was said, otherwise null. Something the speaker asks to be reminded of belongs in reminders only; never list the same thing in both.
 - reminders: things the speaker themself needs to remember to do, written as a short instruction ("Call the bank"). Set due when a day or time was mentioned, resolved against the recording time given below. Use "YYYY-MM-DD" when only a day was meant, or "YYYY-MM-DDTHH:MM" in 24-hour local time when a clock time was said. Use null when no time was mentioned. "Tomorrow", "Thursday", "next week" and similar always mean a date after the recording time.
 - topic_hint: the name of the project, client, company, book or subject this belongs to, exactly as the speaker named it. Null when none was named.
 
@@ -40,7 +40,7 @@ export const ORGANIZE_SYSTEM = `You file a person's voice notes into their folde
 Rules:
 - Give every note exactly one folder.
 - Prefer an existing folder whenever one fits.
-- Notes about a named project go in a sub-folder for that project under the "Projects" folder. Create that sub-folder if it does not exist yet. Several notes about the same project go in the same sub-folder; spell its name once and reuse it.
+- Notes about a named project go in a sub-folder for that project under the "Projects" folder. Create that sub-folder if it does not exist yet. Name it with the project's own name and leave out the word "Project" ("Lighthouse", not "Project Lighthouse"). Several notes about the same project go in the same sub-folder; spell its name once and reuse it.
 - Create a new folder only when at least one note clearly belongs to something that has no folder yet. Name it the way the person names the thing: short, title case, no "Notes about".
 - Do not create a top-level folder when a sub-folder of an existing one would do.
 - When a note fits nowhere in particular, use the general folder.
@@ -76,6 +76,7 @@ export function chatSystem(nowLocal: string) {
 - Base the answer on the notes you found. Cite them with their numbers in square brackets, like [1] or [2][3], right after the sentence they support.
 - If the notes do not contain the answer, say so plainly. Do not guess and do not fill gaps with general knowledge unless the user asks for your own view.
 - Be brief and direct. Short paragraphs, or a short list when listing things.
+- Write plain text. No Markdown: no asterisks, no headings, no bold or italics. Start list items with "- ".
 - Answer in the language the user writes in.
 
 The current date and time for the user is ${nowLocal}.`;

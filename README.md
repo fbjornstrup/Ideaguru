@@ -61,6 +61,12 @@ pnpm test
 pnpm test:e2e
 ```
 
+One more check talks to the real OpenAI service: it generates spoken audio, then runs it through transcription, structuring, filing and chat. It costs a few cents per run and is skipped unless you ask for it. The key is read from the environment and never written to a file.
+
+```bash
+IDEAGURU_REAL_AI=1 OPENAI_API_KEY=... pnpm exec vitest run tests/real
+```
+
 ## Settings on Vercel
 
 | Name | What it is |

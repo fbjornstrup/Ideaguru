@@ -84,3 +84,8 @@ export const PlayIcon = (props: Props) => (
     <path d="M8.5 6.5v11l9-5.5Z" />
   </Icon>
 );
+export const PauseIcon = (props: Props) => (
+  <Icon {...props}>
+    <path d="M9 6.5v11M15 6.5v11" />
+  </Icon>
+);
