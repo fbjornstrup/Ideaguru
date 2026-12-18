@@ -133,17 +133,21 @@ function Organize({ inboxCount }: { inboxCount: number }) {
         </button>
       ) : null}
       {shownMessage ? (
-        <p className="fade max-w-[22rem] text-center text-[13.5px] leading-relaxed text-ink-soft" data-testid="organize-message" aria-live="polite">
-          {shownMessage}
+        <div className="fade flex max-w-[22rem] flex-col items-center text-center text-[13.5px] leading-relaxed text-ink-soft">
+          <p data-testid="organize-message" aria-live="polite">
+            {shownMessage}
+          </p>
           {shownUndo ? (
-            <>
-              {" "}
-              <button type="button" onClick={() => void undo(shownUndo)} className="text-ink underline underline-offset-4" data-testid="organize-undo">
-                Undo
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => void undo(shownUndo)}
+              className="min-h-11 min-w-11 px-3 text-ink underline underline-offset-4"
+              data-testid="organize-undo"
+            >
+              Undo
+            </button>
           ) : null}
-        </p>
+        </div>
       ) : null}
     </div>
   );
@@ -215,7 +219,7 @@ function FolderList({ folders, onOpen }: { folders: Folder[]; onOpen: (folder: F
               placeholder="Folder name"
               aria-label="New folder name"
               maxLength={80}
-              className="w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-faint"
+              className="h-11 w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-faint"
             />
           </form>
         ) : (
@@ -271,7 +275,7 @@ function FolderView({ folder, onBack, onOpenEntry }: { folder: Folder; onBack: (
               onBlur={() => void rename()}
               aria-label="Folder name"
               maxLength={80}
-              className="w-full bg-transparent text-[22px] font-light text-ink outline-none"
+              className="h-11 w-full bg-transparent text-[22px] font-light text-ink outline-none"
             />
           </form>
         ) : (
@@ -280,23 +284,23 @@ function FolderView({ folder, onBack, onOpenEntry }: { folder: Folder; onBack: (
           </h2>
         )}
       </div>
-      <div className="flex gap-5 pb-2 text-[13.5px] text-ink-soft">
+      <div className="flex flex-wrap items-center gap-x-5 pb-2 text-[14px] text-ink-soft">
         {confirmDelete ? (
           <>
             <span>Delete folder? Its notes go back to the inbox.</span>
-            <button type="button" onClick={() => void remove()} className="text-clay">
+            <button type="button" onClick={() => void remove()} className="min-h-11 min-w-11 text-clay">
               Delete
             </button>
-            <button type="button" onClick={() => setConfirmDelete(false)}>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 min-w-11">
               Keep
             </button>
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setRenaming(true)} className="min-h-9 hover:text-ink">
+            <button type="button" onClick={() => setRenaming(true)} className="min-h-11 min-w-11 hover:text-ink">
               Rename
             </button>
-            <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-9 hover:text-ink">
+            <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 min-w-11 hover:text-ink">
               Delete
             </button>
           </>
@@ -424,7 +428,7 @@ export default function NotesPage() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search your notes"
             aria-label="Search your notes"
-            className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-faint"
+            className="h-11 w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-faint"
           />
         </label>
       </div>

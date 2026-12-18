@@ -133,8 +133,14 @@ describe("the Organize button", () => {
   });
 });
 
-async function ask(userId: string, question: string) {
-  const stream = streamChat({ db, ai: createFakeProvider() }, userId, [{ role: "user", content: question }], "UTC");
+async function ask(userId: string, question: string, known: { n: number; entryId: string }[] = []) {
+  const stream = streamChat(
+    { db, ai: createFakeProvider() },
+    userId,
+    [{ role: "user", content: question }],
+    "UTC",
+    known,
+  );
   const text = await new Response(stream).text();
   const events = text.trim().split("\n").map((line) => JSON.parse(line) as ChatEvent);
   return {
@@ -158,11 +164,31 @@ describe("chat", () => {
     expect(events.at(-1)).toEqual({ type: "done" });
   });
 
+  it("keeps a note's number through a conversation and numbers new notes after it", async () => {
+    const user = "user_chat_numbers";
+    await say(user, "The supplier agreed to deliver the oak panels on the ninth of March.");
+    await say(user, "My family holiday should be in July this year.");
+
+    const first = await ask(user, "When will the supplier deliver the oak panels?");
+    const panels = first.sources.find((source) => source.n === 1)!;
+    // The follow-up starts from what the first answer cited, here under the number 4.
+    const second = await ask(user, "When is the family holiday?", [{ n: 4, entryId: panels.entryId }]);
+    expect(second.sources.find((source) => source.entryId === panels.entryId)?.n).toBe(4);
+    const holiday = second.sources.find((source) => source.entryId !== panels.entryId)!;
+    expect(holiday.n).toBe(5);
+    expect(second.answer).toContain("[5]");
+  });
+
   it("never draws on another user's notes", async () => {
     await say("user_chat_a", "The secret launch code name is Bluebird.");
     const { answer, sources } = await ask("user_chat_b", "What is the secret launch code name?");
     expect(answer).not.toContain("Bluebird");
     expect(sources).toHaveLength(0);
+    // Naming the other person's note by its id does not bring it in either.
+    const [secret] = await listEntries(db, "user_chat_a");
+    const named = await ask("user_chat_b", "What is the secret launch code name?", [{ n: 1, entryId: secret.id }]);
+    expect(named.answer).not.toContain("Bluebird");
+    expect(named.sources).toHaveLength(0);
   });
 
   it("ends cleanly with a message when the AI fails mid-answer", async () => {

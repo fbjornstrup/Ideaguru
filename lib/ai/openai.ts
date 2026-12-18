@@ -3,6 +3,7 @@ import { zodTextFormat } from "openai/helpers/zod";
 import type { ResponseInput } from "openai/resources/responses/responses";
 import { z } from "zod";
 import { ENTRY_TYPES } from "@/db/schema";
+import { otherNameForSameAudio } from "./audio-name";
 import { MODELS } from "./models";
 import {
   ORGANIZE_SYSTEM,
@@ -50,15 +51,26 @@ export function createOpenAiProvider(apiKey: string): AiProvider {
 
   return {
     async transcribe(input) {
-      const file = await toFile(Buffer.from(input.data), input.filename, { type: input.mime });
-      const result = await client.audio.transcriptions.create({
-        file,
-        model: MODELS.transcribe,
-        response_format: "json",
-        // The tail of the previous part helps the model continue mid-sentence.
-        ...(input.previousText ? { prompt: input.previousText.slice(-400) } : {}),
-      });
-      return result.text.trim();
+      const send = async (filename: string) => {
+        const file = await toFile(Buffer.from(input.data), filename, { type: input.mime });
+        const result = await client.audio.transcriptions.create({
+          file,
+          model: MODELS.transcribe,
+          response_format: "json",
+          // The tail of the previous part helps the model continue mid-sentence.
+          ...(input.previousText ? { prompt: input.previousText.slice(-400) } : {}),
+        });
+        return result.text.trim();
+      };
+      try {
+        return await send(input.filename);
+      } catch (error) {
+        // A refused iPhone recording gets one more try under its other file name.
+        const other = otherNameForSameAudio(input.filename);
+        if (!other || !(error instanceof OpenAI.APIError) || error.status !== 400) throw error;
+        console.warn("[ai] transcription refused the file; trying again as", other);
+        return await send(other);
+      }
     },
 
     async understand(input) {
