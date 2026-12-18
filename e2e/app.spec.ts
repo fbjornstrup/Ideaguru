@@ -256,6 +256,17 @@ test.describe("chat", () => {
     await expect(answer).not.toContainText("aquarium");
     await answer.getByTestId("chat-sources").getByRole("button").first().click();
     await expect(page.getByTestId("entry-detail")).toContainText("twelve percent discount");
+    await page.getByRole("button", { name: "Close note" }).click();
+
+    // A follow-up question in the same conversation links to the other note.
+    await page.getByLabel("Ask about your notes").fill("Where do the kids want to go during the holiday?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByTestId("chat-answer")).toHaveCount(2);
+    const followUp = page.getByTestId("chat-answer").last();
+    await expect(followUp).toContainText("aquarium");
+    await expect(followUp.getByTestId("chat-sources")).toHaveText(/^2/);
+    await followUp.getByTestId("chat-sources").getByRole("button").first().click();
+    await expect(page.getByTestId("entry-detail")).toContainText("aquarium");
   });
 
   test("says so when the notes hold nothing relevant", async ({ page, context }) => {

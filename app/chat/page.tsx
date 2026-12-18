@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EntrySheet } from "@/components/entry-sheet";
 import { SendIcon } from "@/components/icons";
 import { ScreenHeader } from "@/components/screen-header";
 import { leaveTo } from "@/lib/client/api";
+import { knownSources, numberCitations, type ShownSource, type Source } from "@/lib/client/citations";
 
-type Source = { n: number; entryId: string; title: string };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; failed?: boolean };
 
 type StreamEvent =
@@ -18,14 +18,22 @@ type StreamEvent =
 const SUGGESTIONS = ["What did I say I need to do this week?", "Summarise my latest ideas", "What have I learned from books lately?"];
 
 /** Turns "[1]" in an answer into a small button that opens that note. */
-function Answer({ message: raw, onOpen }: { message: Message; onOpen: (entryId: string) => void }) {
+function Answer({
+  message: raw,
+  sources,
+  onOpen,
+}: {
+  message: Message;
+  /** Every note found so far in this conversation, by its number, with the number shown on screen. */
+  sources: Map<number, ShownSource>;
+  onOpen: (entryId: string) => void;
+}) {
   // The answer is shown as plain text, so emphasis marks would appear literally.
   const message = { ...raw, content: raw.content.replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:!?]|$)/g, "$1$2") };
-  const byNumber = new Map((message.sources ?? []).map((source) => [source.n, source]));
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of message.content.matchAll(/\[(\d+)\]/g)) {
-    const source = byNumber.get(Number(match[1]));
+    const source = sources.get(Number(match[1]));
     if (!source) continue;
     parts.push(message.content.slice(last, match.index));
     parts.push(
@@ -37,13 +45,15 @@ function Answer({ message: raw, onOpen }: { message: Message; onOpen: (entryId: 
         title={source.title}
         className="mx-0.5 inline-grid h-[1.35em] min-w-[1.35em] translate-y-[-0.1em] place-items-center rounded-full bg-surface px-1 text-[0.72em] text-ink-soft hover:text-ink"
       >
-        {source.n}
+        {source.shown}
       </button>,
     );
     last = match.index + match[0].length;
   }
   parts.push(message.content.slice(last));
-  const cited = (message.sources ?? []).filter((source) => message.content.includes(`[${source.n}]`));
+  const cited = [...sources.values()]
+    .filter((source) => message.content.includes(`[${source.n}]`))
+    .sort((a, b) => a.shown - b.shown);
   return (
     <div className="flex flex-col gap-3">
       <p className="whitespace-pre-wrap text-[16px] leading-relaxed text-ink">
@@ -60,7 +70,7 @@ function Answer({ message: raw, onOpen }: { message: Message; onOpen: (entryId: 
                 onClick={() => onOpen(source.entryId)}
                 className="flex min-h-9 items-center gap-2 text-left text-[13.5px] text-ink-soft hover:text-ink"
               >
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-surface text-[11px]">{source.n}</span>
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-surface text-[11px]">{source.shown}</span>
                 {source.title}
               </button>
             </li>
@@ -82,6 +92,9 @@ export default function ChatPage() {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
+  const sources = useMemo(() => numberCitations(messages), [messages]);
+  const known = useMemo(() => knownSources(messages), [messages]);
+
   async function ask(question: string) {
     const text = question.trim();
     if (!text || busy) return;
@@ -97,7 +110,10 @@ export default function ChatPage() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({
+          messages: history.map(({ role, content }) => ({ role, content })),
+          known,
+        }),
       });
       if (response.status === 401) return leaveTo("/sign-in");
       if (!response.ok || !response.body) throw new Error("Request failed");
@@ -160,7 +176,7 @@ export default function ChatPage() {
               ) : (
                 <div key={index} className="rise" data-testid="chat-answer">
                   {message.content ? (
-                    <Answer message={message} onOpen={setOpenEntryId} />
+                    <Answer message={message} sources={sources} onOpen={setOpenEntryId} />
                   ) : (
                     <p className="shimmer text-[15px] text-ink-faint">Looking through your notes</p>
                   )}

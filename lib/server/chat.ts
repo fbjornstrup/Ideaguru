@@ -15,19 +15,30 @@ export function streamChat(
   userId: string,
   messages: ChatMessage[],
   timezone: string,
+  /** Numbers already given to notes earlier in this conversation, so a note keeps its number. */
+  known: { n: number; entryId: string }[] = [],
 ): ReadableStream<Uint8Array> {
   const history = messages
     .filter((message) => (message.role === "user" || message.role === "assistant") && message.content.trim())
     .slice(-MAX_HISTORY)
     .map((message) => ({ role: message.role, content: message.content.slice(0, MAX_MESSAGE_CHARS) }));
 
-  // Each note keeps one citation number for the whole answer.
+  // Each note keeps one citation number for the whole conversation. The numbers
+  // only label search results, and every search is locked to this user, so an
+  // id sent in `known` can never bring in someone else's note.
   const numbers = new Map<string, number>();
+  const taken = new Set<number>();
+  for (const { n, entryId } of known) {
+    if (numbers.has(entryId) || taken.has(n)) continue;
+    numbers.set(entryId, n);
+    taken.add(n);
+  }
+  let next = Math.max(0, ...taken) + 1;
   const search = async (query: string): Promise<ChatSearchResult[]> => {
     const [embedding] = await deps.ai.embed([query]);
     const hits = await searchEntries(deps.db, userId, embedding, 6);
     return hits.map((hit) => {
-      if (!numbers.has(hit.entryId)) numbers.set(hit.entryId, numbers.size + 1);
+      if (!numbers.has(hit.entryId)) numbers.set(hit.entryId, next++);
       return {
         n: numbers.get(hit.entryId)!,
         entryId: hit.entryId,
