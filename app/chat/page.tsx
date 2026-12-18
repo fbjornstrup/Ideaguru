@@ -1,11 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EntrySheet } from "@/components/entry-sheet";
 import { SendIcon } from "@/components/icons";
 import { ScreenHeader } from "@/components/screen-header";
 import { leaveTo } from "@/lib/client/api";
 import { knownSources, numberCitations, type ShownSource, type Source } from "@/lib/client/citations";
+import { useAutoGrow } from "@/lib/client/use-auto-grow";
+import { useVisibleHeight } from "@/lib/client/use-visible-height";
 
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; failed?: boolean };
 
@@ -42,6 +44,7 @@ function Answer({
         onClick={() => onOpen(source.entryId)}
         aria-label={`Open note: ${source.title}`}
         title={source.title}
+        data-inline-chip
         className="mx-0.5 inline-grid h-[1.35em] min-w-[1.35em] translate-y-[-0.1em] place-items-center rounded-full bg-surface px-1 text-[0.72em] text-ink-soft hover:text-ink"
       >
         {source.shown}
@@ -81,7 +84,7 @@ function Answer({
               <button
                 type="button"
                 onClick={() => onOpen(source.entryId)}
-                className="flex min-h-9 items-center gap-2 text-left text-[13.5px] text-ink-soft hover:text-ink"
+                className="flex min-h-11 items-center gap-2 text-left text-[13.5px] text-ink-soft hover:text-ink"
               >
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-surface text-[11px]">{source.shown}</span>
                 {source.title}
@@ -100,10 +103,17 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
+  const showLatest = useCallback(() => {
+    // Braces on purpose: newer browsers return a promise from scrolling, and an effect must return nothing.
     bottom.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+  }, []);
+  useEffect(showLatest, [messages, showLatest]);
+  // The text box stays just above the on-screen keyboard, with the latest answer in view.
+  useVisibleHeight(screen, showLatest);
+  useAutoGrow(box, input);
 
   const sources = useMemo(() => numberCitations(messages), [messages]);
   const known = useMemo(() => knownSources(messages), [messages]);
@@ -162,7 +172,7 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="screen mx-auto flex h-dvh max-w-2xl flex-col">
+    <main ref={screen} className="screen visible-height mx-auto flex max-w-2xl flex-col">
       <ScreenHeader title="Ask" />
 
       <div className="flex-1 overflow-y-auto px-6" aria-live="polite">
@@ -210,6 +220,7 @@ export default function ChatPage() {
       >
         <div className="flex items-end gap-2 rounded-[26px] bg-surface py-1.5 pl-5 pr-1.5">
           <textarea
+            ref={box}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
@@ -221,13 +232,13 @@ export default function ChatPage() {
             rows={1}
             placeholder="Ask about your notes"
             aria-label="Ask about your notes"
-            className="field-sizing-content max-h-36 min-h-10 w-full resize-none bg-transparent py-2 text-[16px] text-ink outline-none placeholder:text-ink-faint"
+            className="field-sizing-content max-h-36 min-h-11 w-full resize-none bg-transparent py-2.5 text-[16px] text-ink outline-none placeholder:text-ink-faint"
           />
           <button
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Send"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-sand transition-opacity disabled:opacity-25"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-sand transition-opacity disabled:opacity-25"
           >
             <SendIcon width={20} height={20} />
           </button>

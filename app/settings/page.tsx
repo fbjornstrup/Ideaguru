@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { ScreenHeader } from "@/components/screen-header";
 import { SignOut } from "@/components/sign-out";
 import { api, leaveTo } from "@/lib/client/api";
+import { useHomeScreenHint } from "@/lib/client/device";
 
 type Me = { usage: { usedSeconds: number; limitSeconds: number; blocked: string | null } };
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const homeScreenHint = useHomeScreenHint();
 
   const usedMinutes = data ? Math.round(data.usage.usedSeconds / 60) : 0;
   const limitMinutes = data ? Math.round(data.usage.limitSeconds / 60) : 0;
@@ -58,6 +60,15 @@ export default function SettingsPage() {
             </p>
           ) : null}
         </section>
+
+        {homeScreenHint ? (
+          <section aria-label="Add to Home Screen" data-testid="home-screen-hint">
+            <p className="text-[13px] uppercase tracking-[0.14em] text-ink-soft">On your iPhone</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+              Tap Share, then Add to Home Screen. Ideaguru then opens like an app, straight to the button.
+            </p>
+          </section>
+        ) : null}
 
         <section>
           <SignOut />

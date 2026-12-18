@@ -44,6 +44,11 @@ function pickMimeType(): string {
   const agent = navigator.userAgent;
   const isSafari = /Safari\//.test(agent) && !/Chrome\/|Chromium\/|Android/.test(agent);
   // Safari's own format (MP4) is its most reliable; everything else prefers WebM.
+  // Reports of speech-to-text refusing Safari's MP4 are about recordings made
+  // in one piece. Recorded in one-second pieces and joined in order, as here,
+  // it is the set-up most often reported to work, so the order stays. Newer
+  // Safari can also record WebM; swap the first two entries if a real iPhone
+  // ever proves MP4 wrong.
   const order = isSafari
     ? ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"]
     : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];

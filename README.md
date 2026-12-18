@@ -61,6 +61,14 @@ pnpm test
 pnpm test:e2e
 ```
 
+The browser tests come in two runs. `app` clicks through the whole app with a mouse. `phone` (`e2e/phone.spec.ts`) uses a touch screen, an iPhone-sized display and an iPhone's browser name: the button is pressed with a simulated finger, and every screen is measured at four sizes (three iPhones upright, one on its side) for sideways scrolling, tap targets under 44 px and text fields under 16 px. To run one of them:
+
+```bash
+pnpm exec playwright test --project=phone
+```
+
+A simulated phone is not an iPhone. The microphone, Safari's own audio format and the lock screen are only proven on a real device.
+
 One more check talks to the real OpenAI service: it generates spoken audio, then runs it through transcription, structuring, filing and chat. It costs a few cents per run and is skipped unless you ask for it. The key is read from the environment and never written to a file.
 
 ```bash

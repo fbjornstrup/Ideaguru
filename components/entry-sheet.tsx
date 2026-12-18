@@ -5,6 +5,7 @@ import useSWR, { useSWRConfig } from "swr";
 import { api } from "@/lib/client/api";
 import { TYPE_LABELS, formatDuration, formatDue, formatWhen } from "@/lib/client/format";
 import type { EntryDetail, FoldersResponse, Reminder } from "@/lib/client/types";
+import { useAutoGrow } from "@/lib/client/use-auto-grow";
 import { CheckIcon, ChevronIcon, CloseIcon, FolderIcon, PauseIcon, PlayIcon } from "./icons";
 
 const refreshAll = (key: unknown) => typeof key === "string" && key.startsWith("/api/");
@@ -138,16 +139,21 @@ function ReminderRow({ reminder, onToggle }: { reminder: Reminder; onToggle: (do
   const done = reminder.doneAt !== null;
   const due = reminder.dueAt ? formatDue(reminder.dueAt, reminder.hasTime) : null;
   return (
-    <li className="flex items-start gap-3 py-2">
+    <li className="flex items-start gap-3 py-2.5">
+      {/* The circle is small; the area a thumb can hit around it is 44 px. */}
       <button
         type="button"
         role="checkbox"
         aria-checked={done}
         aria-label={done ? `Mark as not done: ${reminder.text}` : `Mark as done: ${reminder.text}`}
         onClick={() => onToggle(!done)}
-        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${done ? "border-ink-soft bg-ink-soft text-sand" : "border-ink-faint text-transparent"}`}
+        className="-mx-2.5 -mb-2.5 -mt-2 grid h-11 w-11 shrink-0 place-items-center"
       >
-        <CheckIcon width={14} height={14} strokeWidth={2} />
+        <span
+          className={`grid h-6 w-6 place-items-center rounded-full border transition-colors ${done ? "border-ink-soft bg-ink-soft text-sand" : "border-ink-faint text-transparent"}`}
+        >
+          <CheckIcon width={14} height={14} strokeWidth={2} />
+        </span>
       </button>
       <div className="min-w-0">
         <p className={`text-[15px] leading-snug ${done ? "text-ink-faint line-through" : "text-ink"}`}>{reminder.text}</p>
@@ -207,6 +213,8 @@ export function EntrySheet({ entryId, onClose }: { entryId: string; onClose: () 
   const [showTranscript, setShowTranscript] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const titleBox = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(titleBox, title);
 
   useEffect(() => {
     closeButton.current?.focus();
@@ -267,6 +275,7 @@ export function EntrySheet({ entryId, onClose }: { entryId: string; onClose: () 
             <article className="flex flex-col gap-7 pt-2" data-testid="entry-detail">
               <div>
                 <textarea
+                  ref={titleBox}
                   value={title}
                   rows={1}
                   aria-label="Title"
@@ -406,10 +415,10 @@ export function EntrySheet({ entryId, onClose }: { entryId: string; onClose: () 
                 {confirmDelete ? (
                   <div className="fade flex items-center gap-5 text-[15px]">
                     <span className="text-ink-soft">Delete this note?</span>
-                    <button type="button" onClick={() => void remove()} className="min-h-11 text-clay">
+                    <button type="button" onClick={() => void remove()} className="min-h-11 min-w-11 text-clay">
                       Delete
                     </button>
-                    <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 text-ink-soft">
+                    <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 min-w-11 text-ink-soft">
                       Keep
                     </button>
                   </div>

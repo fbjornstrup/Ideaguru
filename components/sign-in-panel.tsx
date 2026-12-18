@@ -18,7 +18,11 @@ const appearance = {
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif',
   },
   elements: {
-    cardBox: { boxShadow: "0 24px 48px -28px rgba(28,24,18,0.35)" },
+    cardBox: { boxShadow: "0 24px 48px -28px rgba(28,24,18,0.35)", maxWidth: "calc(100vw - 2rem)" },
+    // An iPhone zooms the page when a text box has letters smaller than 16px.
+    formFieldInput: { fontSize: "16px", minHeight: "44px" },
+    formButtonPrimary: { fontSize: "16px", minHeight: "44px" },
+    socialButtonsBlockButton: { minHeight: "44px" },
   },
 };
 
