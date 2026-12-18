@@ -1,0 +1,302 @@
+@import "tailwindcss";
+
+/*
+ * Ideaguru's look: warm sand and stone, one quiet accent that only appears
+ * while recording, slow movement, lots of space.
+ */
+:root {
+  --sand: #e7e1d5;
+  --sand-deep: #dcd5c7;
+  --surface: #f1ece2;
+  --stone-hi: #ddd5c6;
+  --stone: #c3baaa;
+  --stone-lo: #a79e8f;
+  --ink: #3a3732;
+  --ink-soft: #645f57;
+  --ink-faint: #8f897e;
+  --line: rgba(58, 55, 50, 0.1);
+  --clay: #b06a51;
+  --clay-soft: rgba(176, 106, 81, 0.16);
+  --shadow: 28, 24, 18;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sand: #1f1d1a;
+    --sand-deep: #181614;
+    --surface: #2a2723;
+    --stone-hi: #5b554d;
+    --stone: #48433c;
+    --stone-lo: #35312c;
+    --ink: #ebe5da;
+    --ink-soft: #b5aea1;
+    --ink-faint: #857f74;
+    --line: rgba(235, 229, 218, 0.1);
+    --clay: #d48e72;
+    --clay-soft: rgba(212, 142, 114, 0.2);
+    --shadow: 0, 0, 0;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-sand: var(--sand);
+  --color-sand-deep: var(--sand-deep);
+  --color-surface: var(--surface);
+  --color-stone: var(--stone);
+  --color-stone-hi: var(--stone-hi);
+  --color-stone-lo: var(--stone-lo);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --ease-calm: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html {
+  background: var(--sand);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--sand);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--clay-soft);
+}
+
+/* Screens sit inside the phone's safe areas (notch, home bar). */
+.screen {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* ---- The button ---------------------------------------------------- */
+
+.stone-wrap {
+  position: relative;
+  width: min(62vw, 34dvh, 264px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.stone {
+  --level: 0;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background:
+    radial-gradient(circle at 32% 26%, var(--stone-hi) 0%, transparent 58%),
+    radial-gradient(circle at 70% 78%, var(--stone-lo) 0%, transparent 62%), var(--stone);
+  box-shadow:
+    0 28px 48px -18px rgba(var(--shadow), 0.34),
+    0 6px 14px -6px rgba(var(--shadow), 0.22),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -10px 22px -12px rgba(var(--shadow), 0.28);
+  transform: scale(calc(1 + var(--level) * 0.05));
+  transition:
+    transform 0.5s var(--ease-calm),
+    box-shadow 0.6s var(--ease-calm),
+    filter 0.6s var(--ease-calm);
+  animation: breathe 7s var(--ease-calm) infinite;
+}
+
+.stone[data-phase="recording"],
+.stone[data-phase="starting"] {
+  animation: none;
+  transition:
+    transform 0.14s linear,
+    box-shadow 0.6s var(--ease-calm);
+  box-shadow:
+    0 22px 44px -18px rgba(var(--shadow), 0.3),
+    0 0 0 10px var(--clay-soft),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -10px 22px -12px rgba(var(--shadow), 0.28);
+}
+
+.stone[data-pressed="true"] {
+  transform: scale(0.965);
+  transition: transform 0.18s var(--ease-calm);
+}
+
+.stone[data-phase="saving"] {
+  animation: none;
+  filter: saturate(0.9) brightness(1.02);
+}
+
+/* The small mark in the middle: a dot at rest, a square while recording. */
+.stone-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 9%;
+  height: 9%;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.16;
+  transition:
+    border-radius 0.5s var(--ease-calm),
+    background 0.5s var(--ease-calm),
+    opacity 0.5s var(--ease-calm),
+    transform 0.5s var(--ease-calm);
+  pointer-events: none;
+}
+
+.stone[data-phase="recording"] .stone-mark {
+  background: var(--clay);
+  opacity: 0.9;
+  border-radius: 22%;
+  transform: scale(1.25);
+}
+
+/* Rings that spread out like water while recording. */
+.ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--clay);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stone-wrap[data-phase="recording"] .ripple {
+  animation: ripple 4.2s var(--ease-calm) infinite;
+}
+
+.stone-wrap[data-phase="recording"] .ripple:nth-child(2) {
+  animation-delay: 1.4s;
+}
+
+.stone-wrap[data-phase="recording"] .ripple:nth-child(3) {
+  animation-delay: 2.8s;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.028);
+  }
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.rise {
+  animation: rise 0.5s var(--ease-calm) both;
+}
+
+.fade {
+  animation: fade 0.4s var(--ease-calm) both;
+}
+
+.sheet {
+  animation: sheet-up 0.38s var(--ease-calm) both;
+}
+
+.shimmer {
+  animation: shimmer 2.4s var(--ease-calm) infinite;
+}
+
+/* People who prefer less motion get stillness, with colour doing the work. */
+@media (prefers-reduced-motion: reduce) {
+  .stone,
+  .ripple,
+  .rise,
+  .fade,
+  .sheet,
+  .shimmer {
+    animation: none !important;
+  }
+  .stone {
+    transform: none !important;
+    transition: box-shadow 0.2s linear;
+  }
+}
+
+/* Thin, quiet scrollbars on desktop. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--stone) transparent;
+}
