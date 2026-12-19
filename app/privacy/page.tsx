@@ -41,31 +41,33 @@ const sections: { title: string; body: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="screen mx-auto flex max-w-xl flex-col px-6 pb-16">
-      <header className="flex h-14 items-center">
-        <Link href="/" className="text-[14px] text-ink-soft hover:text-ink">
-          Back
-        </Link>
-      </header>
-      <h1 className="pb-2 pt-4 text-[30px] font-light tracking-tight text-ink">Privacy</h1>
-      <p className="pb-8 text-[16px] leading-relaxed text-ink-soft">
-        Ideaguru holds some of your most private material: your own voice and thoughts. This page says plainly what happens to it.
-      </p>
-      <div className="flex flex-col gap-9">
-        {sections.map((section) => (
-          <section key={section.title}>
-            <h2 className="pb-2 text-[12.5px] font-medium uppercase tracking-[0.14em] text-ink-soft">{section.title}</h2>
-            <div className="flex flex-col gap-3 text-[16px] leading-relaxed text-ink">
-              {section.body.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-          </section>
-        ))}
+    <main className="screen mx-auto max-w-xl">
+      <div className="flex flex-col px-6 pb-16">
+        <header className="flex h-14 items-center">
+          <Link href="/" className="inline-flex min-h-11 min-w-11 items-center text-[14px] text-ink-soft hover:text-ink">
+            Back
+          </Link>
+        </header>
+        <h1 className="pb-2 pt-4 text-[30px] font-light tracking-tight text-ink">Privacy</h1>
+        <p className="pb-8 text-[16px] leading-relaxed text-ink-soft">
+          Ideaguru holds some of your most private material: your own voice and thoughts. This page says plainly what happens to it.
+        </p>
+        <div className="flex flex-col gap-9">
+          {sections.map((section) => (
+            <section key={section.title}>
+              <h2 className="pb-2 text-[12.5px] font-medium uppercase tracking-[0.14em] text-ink-soft">{section.title}</h2>
+              <div className="flex flex-col gap-3 text-[16px] leading-relaxed text-ink">
+                {section.body.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+        <p className="pt-10 text-[13px] leading-relaxed text-ink-faint">
+          This is a plain-language summary for the beta. It will be replaced by a full privacy policy before Ideaguru opens to the public.
+        </p>
       </div>
-      <p className="pt-10 text-[13px] leading-relaxed text-ink-faint">
-        This is a plain-language summary for the beta. It will be replaced by a full privacy policy before Ideaguru opens to the public.
-      </p>
     </main>
   );
 }

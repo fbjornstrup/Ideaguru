@@ -95,8 +95,8 @@ export default function Home() {
   const recording = snapshot.phase === "recording";
 
   return (
-    <main className="screen flex flex-col items-center">
-      <div className="flex h-14 w-full items-center justify-center">
+    <main className="screen relative flex flex-col items-center">
+      <div className="flex h-14 w-full items-center justify-center short:h-10">
         <span
           className={`text-[11px] font-medium uppercase tracking-[0.42em] text-ink-faint transition-opacity duration-700 ${recording ? "opacity-0" : "opacity-100"}`}
         >
@@ -104,7 +104,7 @@ export default function Home() {
         </span>
       </div>
 
-      <div className="flex w-full flex-1 flex-col items-center justify-center gap-9 px-6">
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-9 px-6 short:gap-4">
         <div
           className="h-12 text-[44px] font-extralight leading-none tabular-nums tracking-tight text-ink"
           role="timer"
@@ -138,8 +138,9 @@ export default function Home() {
         </div>
       </div>
 
+      {/* On its side the phone has no room under the button, so the two links move to the bottom corners. */}
       <nav
-        className={`flex w-full items-center justify-between px-9 pb-5 pt-2 transition-opacity duration-700 ${recording ? "pointer-events-none opacity-0" : "opacity-100"}`}
+        className={`flex w-full items-center justify-between px-9 pb-5 pt-2 transition-opacity duration-700 short:absolute short:bottom-[env(safe-area-inset-bottom)] short:left-[env(safe-area-inset-left)] short:right-[env(safe-area-inset-right)] short:w-auto ${recording ? "pointer-events-none opacity-0" : "opacity-100"}`}
         aria-label="Main"
         aria-hidden={recording}
       >
